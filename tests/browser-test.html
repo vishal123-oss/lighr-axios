@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Axios Browser Test - Isomorphic Adapter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+      border-bottom: 2px solid #007acc;
+      padding-bottom: 10px;
+    }
+    h2 {
+      color: #007acc;
+      margin-top: 30px;
+    }
+    .test-section {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 15px 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .pass {
+      color: #28a745;
+    }
+    .fail {
+      color: #dc3545;
+    }
+    .info {
+      color: #17a2b8;
+    }
+    pre {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      padding: 15px;
+      overflow-x: auto;
+      font-size: 13px;
+    }
+    .env-info {
+      background: #e7f3ff;
+      border-left: 4px solid #007acc;
+    }
+    button {
+      background: #007acc;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    button:hover {
+      background: #005fa3;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .summary {
+      font-size: 18px;
+      font-weight: bold;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+    .summary.all-pass {
+      background: #d4edda;
+      color: #155724;
+    }
+    .summary.has-fail {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    #results {
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+  <h1>🚀 Axios Browser Test Suite</h1>
+  <p>Testing the Isomorphic Adapter Pattern in Browser Environment</p>
+
+  <div class="test-section env-info">
+    <h2>Environment Information</h2>
+    <pre id="env-info">Loading...</pre>
+  </div>
+
+  <div class="test-section">
+    <h2>Test Controls</h2>
+    <button onclick="runAllTests()">▶ Run All Tests</button>
+    <button onclick="clearResults()">🗑 Clear Results</button>
+  </div>
+
+  <div class="test-section">
+    <h2>Test Results</h2>
+    <div id="results"></div>
+  </div>
+
+  <div id="summary" class="summary" style="display: none;"></div>
+
+  <!-- Load the browser bundle -->
+  <script src="../dist/axios.browser.js"></script>
+  
+  <script>
+    let testsPassed = 0;
+    let testsFailed = 0;
+
+    // Display environment info
+    function showEnvInfo() {
+      const envInfo = axios.env.info();
+      document.getElementById('env-info').textContent = JSON.stringify(envInfo, null, 2);
+    }
+
+    // Test logging
+    function log(message, type = 'info') {
+      const results = document.getElementById('results');
+      const div = document.createElement('div');
+      div.className = type;
+      div.innerHTML = message;
+      results.appendChild(div);
+    }
+
+    function assert(condition, message) {
+      if (condition) {
+        log(`✅ PASS: ${message}`, 'pass');
+        testsPassed++;
+      } else {
+        log(`❌ FAIL: ${message}`, 'fail');
+        testsFailed++;
+      }
+    }
+
+    function assertEqual(actual, expected, message) {
+      assert(actual === expected, `${message} (expected: ${expected}, got: ${actual})`);
+    }
+
+    function clearResults() {
+      document.getElementById('results').innerHTML = '';
+      document.getElementById('summary').style.display = 'none';
+      testsPassed = 0;
+      testsFailed = 0;
+    }
+
+    function showSummary() {
+      const summary = document.getElementById('summary');
+      summary.style.display = 'block';
+      summary.className = `summary ${testsFailed === 0 ? 'all-pass' : 'has-fail'}`;
+      summary.innerHTML = `📊 Test Summary: <span class="pass">${testsPassed} passed</span>, <span class="fail">${testsFailed} failed</span>`;
+    }
+
+    async function runAllTests() {
+      clearResults();
+      
+      log('<h3>--- Environment Detection Tests ---</h3>');
+      const envInfo = axios.env.info();
+      log(`<pre>${JSON.stringify(envInfo, null, 2)}</pre>`);
+      
+      assert(axios.env.isBrowser, 'Should detect browser environment');
+      assert(!axios.env.isNode, 'Should NOT detect Node.js environment');
+      assert(axios.env.hasXHR, 'Should have XMLHttpRequest available');
+      assertEqual(axios.env.getEnvironment(), 'browser', 'Environment should be "browser"');
+
+      log('<h3>--- Axios Instance Tests ---</h3>');
+      assert(typeof axios === 'function', 'axios should be a function');
+      assert(typeof axios.get === 'function', 'axios.get should be a function');
+      assert(typeof axios.post === 'function', 'axios.post should be a function');
+      assert(typeof axios.put === 'function', 'axios.put should be a function');
+      assert(typeof axios.delete === 'function', 'axios.delete should be a function');
+      assert(typeof axios.create === 'function', 'axios.create should be a function');
+      assert(typeof axios.Axios === 'function', 'axios.Axios class should be available');
+
+      log('<h3>--- Custom Instance Tests ---</h3>');
+      const customAxios = axios.create({
+        baseURL: 'https://jsonplaceholder.typicode.com',
+        timeout: 5000
+      });
+      assert(typeof customAxios === 'function', 'Custom instance should be a function');
+      assert(typeof customAxios.get === 'function', 'Custom instance should have get method');
+
+      log('<h3>--- Interceptor Tests ---</h3>');
+      const requestInterceptorId = axios.interceptors.request.use(
+        config => {
+          log('  → Request interceptor called', 'info');
+          config.headers['X-Interceptor-Header'] = 'injected-by-interceptor';
+          return config;
+        },
+        error => Promise.reject(error)
+      );
+
+      const responseInterceptorId = axios.interceptors.response.use(
+        response => {
+          log('  → Response interceptor called', 'info');
+          response.data.interceptorAdded = true;
+          return response;
+        },
+        error => Promise.reject(error)
+      );
+
+      assert(typeof requestInterceptorId === 'number', 'Request interceptor ID should be a number');
+      assert(typeof responseInterceptorId === 'number', 'Response interceptor ID should be a number');
+
+      log('<h3>--- HTTP Request Tests (using JSONPlaceholder API) ---</h3>');
+      
+      try {
+        // GET request
+        log('Testing GET request...', 'info');
+        const getResponse = await axios.get('https://jsonplaceholder.typicode.com/posts/1');
+        assertEqual(getResponse.status, 200, 'GET request should return 200');
+        assert(getResponse.data.id === 1, 'GET response should have correct data');
+        log(`<pre>GET Response: ${JSON.stringify(getResponse.data, null, 2).substring(0, 200)}...</pre>`);
+
+        // POST request
+        log('Testing POST request...', 'info');
+        const postData = { title: 'foo', body: 'bar', userId: 1 };
+        const postResponse = await axios.post('https://jsonplaceholder.typicode.com/posts', postData);
+        assertEqual(postResponse.status, 201, 'POST request should return 201');
+        log(`<pre>POST Response: ${JSON.stringify(postResponse.data, null, 2)}</pre>`);
+
+        // PUT request
+        log('Testing PUT request...', 'info');
+        const putResponse = await axios.put('https://jsonplaceholder.typicode.com/posts/1', { id: 1, title: 'updated' });
+        assertEqual(putResponse.status, 200, 'PUT request should return 200');
+        log(`<pre>PUT Response: ${JSON.stringify(putResponse.data, null, 2)}</pre>`);
+
+        // DELETE request
+        log('Testing DELETE request...', 'info');
+        const deleteResponse = await axios.delete('https://jsonplaceholder.typicode.com/posts/1');
+        assertEqual(deleteResponse.status, 200, 'DELETE request should return 200');
+
+        // Request with custom headers
+        log('Testing request with custom headers...', 'info');
+        const headersResponse = await axios.get('https://jsonplaceholder.typicode.com/posts/1', {
+          headers: {
+            'X-Custom-Header': 'test-value'
+          }
+        });
+        assertEqual(headersResponse.status, 200, 'Request with headers should return 200');
+
+      } catch (error) {
+        log(`❌ HTTP Request Error: ${error.message}`, 'fail');
+        testsFailed++;
+      }
+
+      log('<h3>--- Error Handling Tests ---</h3>');
+      
+      try {
+        await axios.get('https://jsonplaceholder.typicode.com/nonexistent-endpoint-404');
+      } catch (error) {
+        if (error.response) {
+          assert(true, 'Should catch HTTP error response');
+          log(`Error caught correctly: ${error.message}`, 'info');
+        }
+      }
+
+      log('<h3>--- Timeout Tests ---</h3>');
+      
+      try {
+        // Using a very short timeout
+        await axios.get('https://jsonplaceholder.typicode.com/posts', { timeout: 1 });
+        assert(false, 'Should have timed out');
+      } catch (error) {
+        if (error.code === 'ECONNABORTED') {
+          assert(true, 'Request should timeout with ECONNABORTED');
+        } else {
+          // May fail due to network before timeout
+          log(`Timeout test note: ${error.message}`, 'info');
+        }
+      }
+
+      log('<h3>--- Response Interceptor Verification ---</h3>');
+      // Check if interceptor modified the response
+      const verifyResponse = await axios.get('https://jsonplaceholder.typicode.com/posts/1');
+      assert(verifyResponse.data.interceptorAdded === true, 'Response interceptor should have modified data');
+
+      showSummary();
+    }
+
+    // Initialize
+    showEnvInfo();
+  </script>
+</body>
+</html>
