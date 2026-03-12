@@ -36,12 +36,38 @@ async function runTest(name, testFn) {
     await testFn();
     console.log(`  ✓ ${name}`);
     testsPassed++;
+    return true;
   } catch (error) {
     console.log(`  ✗ ${name}`);
     console.log(`    Error: ${error.message}`);
     testsFailed++;
     failedTests.push({ name, error: error.message });
+    return false;
   }
+}
+
+/**
+ * Run a group of tests with grouped output
+ */
+async function runGroup(group) {
+  console.log(`\n--- ${group.name} ---`);
+  const groupResult = {
+    name: group.name,
+    passed: 0,
+    failed: 0
+  };
+
+  for (const test of group.tests) {
+    const passed = await runTest(`[${group.name}] ${test.name}`, test.fn);
+    if (passed) {
+      groupResult.passed++;
+    } else {
+      groupResult.failed++;
+    }
+  }
+
+  console.log(`--- ${group.name} Summary: ${groupResult.passed} passed, ${groupResult.failed} failed ---`);
+  return groupResult;
 }
 
 /**
@@ -432,48 +458,76 @@ async function runAllTests() {
   await new Promise(resolve => setTimeout(resolve, 500));
   
   try {
-    // Basic HTTP Methods
-    console.log('\n--- Basic HTTP Methods ---');
-    await runTest('GET /api/users', testBasicGetRequest);
-    await runTest('GET /api/users/:id', testGetWithParams);
-    await runTest('GET /api/users/:id (404)', testGetNotFound);
-    await runTest('POST /api/users', testPostRequest);
-    await runTest('POST /api/users (validation error)', testPostValidationError);
-    await runTest('PUT /api/users/:id', testPutRequest);
-    await runTest('PATCH /api/users/:id', testPatchRequest);
-    await runTest('DELETE /api/users/:id', testDeleteRequest);
-    
-    // Headers and Echo
-    console.log('\n--- Headers and Echo ---');
-    await runTest('GET /api/headers', testHeadersEndpoint);
-    await runTest('POST /api/echo', testEchoEndpoint);
-    
-    // Error Handling
-    console.log('\n--- Error Handling ---');
-    await runTest('Error codes (400, 401, 403, 404, 500, 502, 503)', testErrorCodes);
-    await runTest('Timeout handling', testTimeout);
-    
-    // Request Cancellation
-    console.log('\n--- Request Cancellation ---');
-    await runTest('CancelToken cancellation', testRequestCancellationWithCancelToken);
-    await runTest('AbortController cancellation', testRequestCancellationWithAbortController);
-    await runTest('Immediate CancelToken cancellation', testImmediateCancellation);
-    await runTest('Immediate AbortController abort', testAbortControllerImmediateAbort);
-    
-    // Concurrent Requests
-    console.log('\n--- Concurrent Requests ---');
-    await runTest('Multiple concurrent requests', testConcurrentRequests);
-    await runTest('Concurrent requests with cancellation', testConcurrentRequestsWithCancellation);
-    
-    // Configuration
-    console.log('\n--- Configuration ---');
-    await runTest('Request with baseURL', testRequestWithBaseURL);
-    await runTest('Request with full URL', testRequestWithFullURL);
-    await runTest('Default headers', testDefaultHeaders);
-    await runTest('Request transform', testRequestTransform);
-    await runTest('Response transform', testResponseTransform);
-    await runTest('Server status', testServerStatus);
-    
+    const groups = [
+      {
+        name: 'Basic HTTP Methods',
+        tests: [
+          { name: 'GET /api/users', fn: testBasicGetRequest },
+          { name: 'GET /api/users/:id', fn: testGetWithParams },
+          { name: 'GET /api/users/:id (404)', fn: testGetNotFound },
+          { name: 'POST /api/users', fn: testPostRequest },
+          { name: 'POST /api/users (validation error)', fn: testPostValidationError },
+          { name: 'PUT /api/users/:id', fn: testPutRequest },
+          { name: 'PATCH /api/users/:id', fn: testPatchRequest },
+          { name: 'DELETE /api/users/:id', fn: testDeleteRequest }
+        ]
+      },
+      {
+        name: 'Headers and Echo',
+        tests: [
+          { name: 'GET /api/headers', fn: testHeadersEndpoint },
+          { name: 'POST /api/echo', fn: testEchoEndpoint }
+        ]
+      },
+      {
+        name: 'Error Handling',
+        tests: [
+          { name: 'HTTP error codes (400-503)', fn: testErrorCodes },
+          { name: 'Timeout handling', fn: testTimeout }
+        ]
+      },
+      {
+        name: 'Request Cancellation',
+        tests: [
+          { name: 'CancelToken cancellation', fn: testRequestCancellationWithCancelToken },
+          { name: 'AbortController cancellation', fn: testRequestCancellationWithAbortController },
+          { name: 'Immediate CancelToken cancellation', fn: testImmediateCancellation },
+          { name: 'Immediate AbortController abort', fn: testAbortControllerImmediateAbort }
+        ]
+      },
+      {
+        name: 'Concurrent Requests',
+        tests: [
+          { name: 'Multiple concurrent requests', fn: testConcurrentRequests },
+          { name: 'Concurrent requests with cancellation', fn: testConcurrentRequestsWithCancellation }
+        ]
+      },
+      {
+        name: 'Configuration and Transforms',
+        tests: [
+          { name: 'Request with baseURL', fn: testRequestWithBaseURL },
+          { name: 'Request with full URL', fn: testRequestWithFullURL },
+          { name: 'Default headers', fn: testDefaultHeaders },
+          { name: 'Request transform', fn: testRequestTransform },
+          { name: 'Response transform', fn: testResponseTransform },
+          { name: 'Server status', fn: testServerStatus }
+        ]
+      }
+    ];
+
+    const groupResults = [];
+
+    for (const group of groups) {
+      groupResults.push(await runGroup(group));
+    }
+
+    console.log('\n========================================');
+    console.log('Group Summary');
+    console.log('========================================');
+    groupResults.forEach(result => {
+      console.log(`${result.name}: ${result.passed} passed, ${result.failed} failed`);
+    });
+
   } finally {
     // Stop the server
     console.log('\nStopping server...');

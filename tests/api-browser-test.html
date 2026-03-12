@@ -111,15 +111,38 @@
     }
     
     .test-group {
-      margin-bottom: 15px;
+      margin-bottom: 20px;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
     }
     
-    .test-group h3 {
-      color: #555;
-      font-size: 14px;
-      margin-bottom: 10px;
+    .test-group-header {
+      padding: 10px 12px;
+      background: #f0f4ff;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .test-group-title {
+      font-weight: bold;
+      font-size: 13px;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
+      color: #2c3e50;
+    }
+
+    .test-group-stats {
+      font-size: 12px;
+      color: #555;
+    }
+
+    .test-group-body {
+      padding: 10px 12px;
+      background: #fafafa;
     }
     
     .results {
@@ -261,13 +284,18 @@
     </div>
     
     <div class="section">
-      <h2>Test Results</h2>
-      <div class="results" id="results">
+      <h2>Activity Log</h2>
+      <div class="results" id="activity-log">
         <div class="log-entry">
           <span class="log-time">Ready</span>
           <span class="log-message">Click "Run All Tests" to start testing</span>
         </div>
       </div>
+    </div>
+
+    <div class="section">
+      <h2>Test Results</h2>
+      <div class="results" id="results"></div>
     </div>
   </div>
 
@@ -279,6 +307,7 @@
     let testsPassed = 0;
     let testsFailed = 0;
     const testResults = [];
+    const groupState = {};
     
     /**
      * Get API base URL from input
@@ -301,10 +330,10 @@
     }
     
     /**
-     * Log message to results
+     * Log message to activity log
      */
     function log(message, type = 'info') {
-      const results = document.getElementById('results');
+      const results = document.getElementById('activity-log');
       const time = new Date().toLocaleTimeString();
       const entry = document.createElement('div');
       entry.className = 'log-entry';
@@ -317,12 +346,60 @@
       results.appendChild(entry);
       results.scrollTop = results.scrollHeight;
     }
+
+    /**
+     * Ensure group container exists
+     */
+    function ensureGroup(groupName) {
+      if (groupState[groupName]) {
+        return groupState[groupName];
+      }
+
+      const results = document.getElementById('results');
+      const group = {
+        name: groupName,
+        passed: 0,
+        failed: 0
+      };
+
+      const container = document.createElement('div');
+      container.className = 'test-group';
+
+      const header = document.createElement('div');
+      header.className = 'test-group-header';
+
+      const title = document.createElement('div');
+      title.className = 'test-group-title';
+      title.textContent = groupName;
+
+      const stats = document.createElement('div');
+      stats.className = 'test-group-stats';
+      stats.textContent = '0 passed, 0 failed';
+
+      header.appendChild(title);
+      header.appendChild(stats);
+
+      const body = document.createElement('div');
+      body.className = 'test-group-body';
+
+      container.appendChild(header);
+      container.appendChild(body);
+      results.appendChild(container);
+
+      groupState[groupName] = {
+        group,
+        stats,
+        body
+      };
+
+      return groupState[groupName];
+    }
     
     /**
      * Add test result to display
      */
-    function addTestResult(name, passed, error = null) {
-      const results = document.getElementById('results');
+    function addTestResult(groupName, name, passed, error = null) {
+      const groupContainer = ensureGroup(groupName);
       const div = document.createElement('div');
       div.className = `test-result ${passed ? 'pass' : 'fail'}`;
       
@@ -334,15 +411,17 @@
       }
       
       div.innerHTML = html;
-      results.appendChild(div);
-      results.scrollTop = results.scrollHeight;
+      groupContainer.body.appendChild(div);
       
       if (passed) {
         testsPassed++;
+        groupContainer.group.passed++;
       } else {
         testsFailed++;
+        groupContainer.group.failed++;
       }
-      
+
+      groupContainer.stats.textContent = `${groupContainer.group.passed} passed, ${groupContainer.group.failed} failed`;
       updateSummary();
     }
     
@@ -362,7 +441,9 @@
       testsPassed = 0;
       testsFailed = 0;
       testResults.length = 0;
+      Object.keys(groupState).forEach(key => delete groupState[key]);
       document.getElementById('results').innerHTML = '';
+      document.getElementById('activity-log').innerHTML = '';
       updateSummary();
       log('Results cleared', 'info');
     }
@@ -379,13 +460,13 @@
     /**
      * Run a single test
      */
-    async function runTest(name, testFn) {
+    async function runTest(groupName, name, testFn) {
       try {
         await testFn();
-        addTestResult(name, true);
+        addTestResult(groupName, name, true);
         return true;
       } catch (error) {
-        addTestResult(name, false, error.message);
+        addTestResult(groupName, name, false, error.message);
         return false;
       }
     }
@@ -641,45 +722,72 @@
     // MAIN TEST RUNNERS
     // ============================================
     
+    async function runGroupTests(groupName, tests) {
+      log('\n' + groupName + '...', 'info');
+      for (var i = 0; i < tests.length; i++) {
+        var test = tests[i];
+        await runTest(groupName, test.name, test.fn);
+      }
+    }
+
     async function runAllTests() {
       clearResults();
       log('Starting browser API tests...', 'info');
       log('API Base URL: ' + getBaseURL(), 'info');
-      
-      // Basic HTTP Methods
-      log('\n--- Basic HTTP Methods ---', 'info');
-      await runTest('GET /api/users', testBasicGetRequest);
-      await runTest('GET /api/users/:id', testGetWithParams);
-      await runTest('GET /api/users/:id (404)', testGetNotFound);
-      await runTest('POST /api/users', testPostRequest);
-      await runTest('PUT /api/users/:id', testPutRequest);
-      await runTest('PATCH /api/users/:id', testPatchRequest);
-      await runTest('DELETE /api/users/:id', testDeleteRequest);
-      
-      // Headers and Echo
-      log('\n--- Headers and Echo ---', 'info');
-      await runTest('GET /api/headers', testHeadersEndpoint);
-      await runTest('POST /api/echo', testEchoEndpoint);
-      
-      // Error Handling
-      log('\n--- Error Handling ---', 'info');
-      await runTest('Error codes (400, 401, 403, 404, 500)', testErrorCodes);
-      await runTest('Timeout handling', testTimeout);
-      
-      // Request Cancellation
-      log('\n--- Request Cancellation ---', 'info');
-      await runTest('CancelToken cancellation', testRequestCancellationWithCancelToken);
-      await runTest('AbortController cancellation', testRequestCancellationWithAbortController);
-      await runTest('Immediate CancelToken cancellation', testImmediateCancellation);
-      
-      // Concurrent Requests
-      log('\n--- Concurrent Requests ---', 'info');
-      await runTest('Multiple concurrent requests', testConcurrentRequests);
-      await runTest('Concurrent requests with cancellation', testConcurrentRequestsWithCancellation);
-      
-      // Server Status
-      log('\n--- Server Status ---', 'info');
-      await runTest('Server status', testServerStatus);
+
+      var groups = [
+        {
+          name: 'Basic HTTP Methods',
+          tests: [
+            { name: 'GET /api/users', fn: testBasicGetRequest },
+            { name: 'GET /api/users/:id', fn: testGetWithParams },
+            { name: 'GET /api/users/:id (404)', fn: testGetNotFound },
+            { name: 'POST /api/users', fn: testPostRequest },
+            { name: 'PUT /api/users/:id', fn: testPutRequest },
+            { name: 'PATCH /api/users/:id', fn: testPatchRequest },
+            { name: 'DELETE /api/users/:id', fn: testDeleteRequest }
+          ]
+        },
+        {
+          name: 'Headers and Echo',
+          tests: [
+            { name: 'GET /api/headers', fn: testHeadersEndpoint },
+            { name: 'POST /api/echo', fn: testEchoEndpoint }
+          ]
+        },
+        {
+          name: 'Error Handling',
+          tests: [
+            { name: 'Error codes (400-500)', fn: testErrorCodes },
+            { name: 'Timeout handling', fn: testTimeout }
+          ]
+        },
+        {
+          name: 'Request Cancellation',
+          tests: [
+            { name: 'CancelToken cancellation', fn: testRequestCancellationWithCancelToken },
+            { name: 'AbortController cancellation', fn: testRequestCancellationWithAbortController },
+            { name: 'Immediate CancelToken cancellation', fn: testImmediateCancellation }
+          ]
+        },
+        {
+          name: 'Concurrent Requests',
+          tests: [
+            { name: 'Multiple concurrent requests', fn: testConcurrentRequests },
+            { name: 'Concurrent requests with cancellation', fn: testConcurrentRequestsWithCancellation }
+          ]
+        },
+        {
+          name: 'Server Status',
+          tests: [
+            { name: 'Server status', fn: testServerStatus }
+          ]
+        }
+      ];
+
+      for (var g = 0; g < groups.length; g++) {
+        await runGroupTests(groups[g].name, groups[g].tests);
+      }
       
       // Final summary
       log('\n========================================', 'info');
@@ -688,13 +796,15 @@
     }
     
     async function runCancellationTests() {
-      log('\n--- Running Cancellation Tests Only ---', 'info');
-      
-      await runTest('CancelToken cancellation', testRequestCancellationWithCancelToken);
-      await runTest('AbortController cancellation', testRequestCancellationWithAbortController);
-      await runTest('Immediate CancelToken cancellation', testImmediateCancellation);
-      await runTest('Concurrent requests with cancellation', testConcurrentRequestsWithCancellation);
-      
+      log('\nRunning cancellation tests only...', 'info');
+      var tests = [
+        { name: 'CancelToken cancellation', fn: testRequestCancellationWithCancelToken },
+        { name: 'AbortController cancellation', fn: testRequestCancellationWithAbortController },
+        { name: 'Immediate CancelToken cancellation', fn: testImmediateCancellation },
+        { name: 'Concurrent requests with cancellation', fn: testConcurrentRequestsWithCancellation }
+      ];
+
+      await runGroupTests('Request Cancellation', tests);
       log('\nCancellation tests completed!', 'success');
     }
   </script>
