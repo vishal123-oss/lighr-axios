@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Axios Browser API Test Suite</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      border-bottom: 3px solid #2196F3;
+      padding-bottom: 10px;
+    }
+    
+    .subtitle {
+      color: #666;
+      margin-bottom: 20px;
+    }
+    
+    .controls {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 6px;
+    }
+    
+    .controls label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #555;
+    }
+    
+    .controls input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-right: 10px;
+      margin-bottom: 10px;
+      transition: background 0.2s;
+    }
+    
+    .btn-primary {
+      background: #2196F3;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #1976D2;
+    }
+    
+    .btn-danger {
+      background: #f44336;
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #d32f2f;
+    }
+    
+    .btn-success {
+      background: #4CAF50;
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #388E3C;
+    }
+    
+    .section {
+      margin-top: 20px;
+    }
+    
+    .section h2 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+    
+    .test-group {
+      margin-bottom: 15px;
+    }
+    
+    .test-group h3 {
+      color: #555;
+      font-size: 14px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .results {
+      max-height: 500px;
+      overflow-y: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      padding: 15px;
+      background: #fafafa;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 13px;
+    }
+    
+    .test-result {
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+    }
+    
+    .test-result.pass {
+      background: #e8f5e9;
+      border-left: 4px solid #4CAF50;
+    }
+    
+    .test-result.fail {
+      background: #ffebee;
+      border-left: 4px solid #f44336;
+    }
+    
+    .test-result.pending {
+      background: #fff3e0;
+      border-left: 4px solid #ff9800;
+    }
+    
+    .test-icon {
+      margin-right: 10px;
+      font-size: 16px;
+    }
+    
+    .test-name {
+      flex: 1;
+    }
+    
+    .test-error {
+      color: #d32f2f;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+    
+    .summary {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-around;
+    }
+    
+    .summary-item {
+      text-align: center;
+    }
+    
+    .summary-value {
+      font-size: 24px;
+      font-weight: bold;
+      color: #333;
+    }
+    
+    .summary-label {
+      font-size: 12px;
+      color: #666;
+      text-transform: uppercase;
+    }
+    
+    .summary-value.pass {
+      color: #4CAF50;
+    }
+    
+    .summary-value.fail {
+      color: #f44336;
+    }
+    
+    .log-entry {
+      padding: 5px 0;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+    
+    .log-time {
+      color: #999;
+      font-size: 11px;
+    }
+    
+    .log-message {
+      color: #333;
+    }
+    
+    .log-error {
+      color: #f44336;
+    }
+    
+    .log-success {
+      color: #4CAF50;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 Axios Browser API Test Suite</h1>
+    <p class="subtitle">Testing axios HTTP client in browser environment</p>
+    
+    <div class="controls">
+      <label for="api-base-url">API Base URL:</label>
+      <input type="text" id="api-base-url" value="http://localhost:3456" placeholder="http://localhost:3456">
+      
+      <button class="btn btn-primary" onclick="runAllTests()">▶ Run All Tests</button>
+      <button class="btn btn-danger" onclick="clearResults()">🗑 Clear Results</button>
+      <button class="btn btn-success" onclick="runCancellationTests()">⏹ Test Cancellation</button>
+    </div>
+    
+    <div class="summary" id="summary">
+      <div class="summary-item">
+        <div class="summary-value" id="total-tests">0</div>
+        <div class="summary-label">Total</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-value pass" id="passed-tests">0</div>
+        <div class="summary-label">Passed</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-value fail" id="failed-tests">0</div>
+        <div class="summary-label">Failed</div>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h2>Test Results</h2>
+      <div class="results" id="results">
+        <div class="log-entry">
+          <span class="log-time">Ready</span>
+          <span class="log-message">Click "Run All Tests" to start testing</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load axios library -->
+  <script src="../browser-bundle.js"></script>
+  
+  <script>
+    // Test tracking
+    let testsPassed = 0;
+    let testsFailed = 0;
+    const testResults = [];
+    
+    /**
+     * Get API base URL from input
+     */
+    function getBaseURL() {
+      return document.getElementById('api-base-url').value || 'http://localhost:3456';
+    }
+    
+    /**
+     * Create axios instance with base URL
+     */
+    function createAxiosInstance() {
+      return axios.create({
+        baseURL: getBaseURL(),
+        timeout: 5000,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+    }
+    
+    /**
+     * Log message to results
+     */
+    function log(message, type = 'info') {
+      const results = document.getElementById('results');
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      
+      let className = 'log-message';
+      if (type === 'error') className = 'log-error';
+      if (type === 'success') className = 'log-success';
+      
+      entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="${className}">${message}</span>`;
+      results.appendChild(entry);
+      results.scrollTop = results.scrollHeight;
+    }
+    
+    /**
+     * Add test result to display
+     */
+    function addTestResult(name, passed, error = null) {
+      const results = document.getElementById('results');
+      const div = document.createElement('div');
+      div.className = `test-result ${passed ? 'pass' : 'fail'}`;
+      
+      const icon = passed ? '✓' : '✗';
+      let html = `<span class="test-icon">${icon}</span><span class="test-name">${name}</span>`;
+      
+      if (error) {
+        html += `<div class="test-error">${error}</div>`;
+      }
+      
+      div.innerHTML = html;
+      results.appendChild(div);
+      results.scrollTop = results.scrollHeight;
+      
+      if (passed) {
+        testsPassed++;
+      } else {
+        testsFailed++;
+      }
+      
+      updateSummary();
+    }
+    
+    /**
+     * Update summary display
+     */
+    function updateSummary() {
+      document.getElementById('total-tests').textContent = testsPassed + testsFailed;
+      document.getElementById('passed-tests').textContent = testsPassed;
+      document.getElementById('failed-tests').textContent = testsFailed;
+    }
+    
+    /**
+     * Clear all results
+     */
+    function clearResults() {
+      testsPassed = 0;
+      testsFailed = 0;
+      testResults.length = 0;
+      document.getElementById('results').innerHTML = '';
+      updateSummary();
+      log('Results cleared', 'info');
+    }
+    
+    /**
+     * Assert helper
+     */
+    function assert(condition, message) {
+      if (!condition) {
+        throw new Error(message || 'Assertion failed');
+      }
+    }
+    
+    /**
+     * Run a single test
+     */
+    async function runTest(name, testFn) {
+      try {
+        await testFn();
+        addTestResult(name, true);
+        return true;
+      } catch (error) {
+        addTestResult(name, false, error.message);
+        return false;
+      }
+    }
+    
+    // ============================================
+    // TEST CASES
+    // ============================================
+    
+    async function testBasicGetRequest() {
+      const instance = createAxiosInstance();
+      const response = await instance.get('/api/users');
+      
+      assert(response.status === 200, 'Status should be 200');
+      assert(response.data && response.data.data, 'Response should have data');
+      assert(Array.isArray(response.data.data), 'Users should be an array');
+    }
+    
+    async function testGetWithParams() {
+      const instance = createAxiosInstance();
+      const response = await instance.get('/api/users/1');
+      
+      assert(response.status === 200, 'Status should be 200');
+      assert(response.data.data.id === 1, 'Should return user with id 1');
+    }
+    
+    async function testGetNotFound() {
+      const instance = createAxiosInstance();
+      
+      try {
+        await instance.get('/api/users/999');
+        assert(false, 'Should have thrown an error');
+      } catch (error) {
+        assert(error.response.status === 404, 'Should return 404 status');
+      }
+    }
+    
+    async function testPostRequest() {
+      const instance = createAxiosInstance();
+      const newUser = {
+        name: 'Browser Test User',
+        email: 'browser-test@example.com',
+        role: 'user'
+      };
+      
+      const response = await instance.post('/api/users', newUser);
+      
+      assert(response.status === 201, 'Status should be 201');
+      assert(response.data.data.name === newUser.name, 'Should return created user name');
+    }
+    
+    async function testPutRequest() {
+      const instance = createAxiosInstance();
+      const updatedUser = {
+        name: 'Updated via Browser',
+        email: 'updated-browser@example.com',
+        role: 'admin'
+      };
+      
+      const response = await instance.put('/api/users/1', updatedUser);
+      
+      assert(response.status === 200, 'Status should be 200');
+      assert(response.data.data.name === 'Updated via Browser', 'Name should be updated');
+    }
+    
+    async function testPatchRequest() {
+      const instance = createAxiosInstance();
+      const response = await instance.patch('/api/users/2', { role: 'browser-admin' });
+      
+      assert(response.status === 200, 'Status should be 200');
+      assert(response.data.data.role === 'browser-admin', 'Role should be patched');
+    }
+    
+    async function testDeleteRequest() {
+      const instance = createAxiosInstance();
+      
+      // Create a user to delete
+      const newUser = await instance.post('/api/users', {
+        name: 'To Delete Browser',
+        email: 'delete-browser@example.com'
+      });
+      
+      const userId = newUser.data.data.id;
+      
+      // Delete the user
+      const response = await instance.delete('/api/users/' + userId);
+      
+      assert(response.status === 200, 'Status should be 200');
+    }
+    
+    async function testHeadersEndpoint() {
+      const instance = createAxiosInstance();
+      const response = await instance.get('/api/headers', {
+        headers: {
+          'X-Custom-Header': 'browser-test',
+          'Authorization': 'Bearer browser-token'
+        }
+      });
+      
+      assert(response.status === 200, 'Status should be 200');
+      assert(response.data.headers['x-custom-header'] === 'browser-test', 'Should echo custom header');
+    }
+    
+    async function testEchoEndpoint() {
+      const instance = createAxiosInstance();
+      const payload = { browser: true, timestamp: Date.now() };
+      
+      const response = await instance.post('/api/echo', payload);
+      
+      assert(response.status === 200, 'Status should be 200');
+      assert(response.data.body.browser === true, 'Should echo browser flag');
+    }
+    
+    async function testTimeout() {
+      const instance = axios.create({
+        baseURL: getBaseURL(),
+        timeout: 100
+      });
+      
+      try {
+        await instance.get('/api/delay/500');
+        assert(false, 'Should have timed out');
+      } catch (error) {
+        assert(error.code === 'ECONNABORTED', 'Should have timeout error code');
+      }
+    }
+    
+    async function testRequestCancellationWithCancelToken() {
+      const instance = createAxiosInstance();
+      const source = axios.CancelToken.source();
+      
+      // Start a request that takes 3 seconds
+      const requestPromise = instance.get('/api/delay/3000', {
+        cancelToken: source.token
+      });
+      
+      // Cancel after 100ms
+      setTimeout(function() {
+        source.cancel('Request cancelled by user');
+      }, 100);
+      
+      try {
+        await requestPromise;
+        assert(false, 'Should have been cancelled');
+      } catch (error) {
+        assert(axios.isCancel(error), 'Error should be a cancellation');
+        assert(error.message === 'Request cancelled by user', 'Should have cancellation message');
+      }
+    }
+    
+    async function testRequestCancellationWithAbortController() {
+      const instance = createAxiosInstance();
+      const controller = new AbortController();
+      
+      // Start a request that takes 3 seconds
+      const requestPromise = instance.get('/api/delay/3000', {
+        signal: controller.signal
+      });
+      
+      // Abort after 100ms
+      setTimeout(function() {
+        controller.abort();
+      }, 100);
+      
+      try {
+        await requestPromise;
+        assert(false, 'Should have been aborted');
+      } catch (error) {
+        assert(axios.isCancel(error), 'Error should be a cancellation');
+      }
+    }
+    
+    async function testImmediateCancellation() {
+      const instance = createAxiosInstance();
+      const source = axios.CancelToken.source();
+      
+      // Cancel before the request starts
+      source.cancel('Cancelled before start');
+      
+      try {
+        await instance.get('/api/users', {
+          cancelToken: source.token
+        });
+        assert(false, 'Should have been cancelled');
+      } catch (error) {
+        assert(axios.isCancel(error), 'Error should be a cancellation');
+      }
+    }
+    
+    async function testConcurrentRequests() {
+      const instance = createAxiosInstance();
+      
+      const requests = [
+        instance.get('/api/users/1'),
+        instance.get('/api/users/2'),
+        instance.get('/api/users/3')
+      ];
+      
+      const responses = await Promise.all(requests);
+      
+      assert(responses[0].data.data.id === 1, 'First response should be user 1');
+      assert(responses[1].data.data.id === 2, 'Second response should be user 2');
+      assert(responses[2].data.data.id === 3, 'Third response should be user 3');
+    }
+    
+    async function testConcurrentRequestsWithCancellation() {
+      const instance = createAxiosInstance();
+      const source = axios.CancelToken.source();
+      
+      const requests = [
+        instance.get('/api/delay/100', { cancelToken: source.token }),
+        instance.get('/api/delay/200', { cancelToken: source.token }),
+        instance.get('/api/delay/300', { cancelToken: source.token })
+      ];
+      
+      // Cancel all after 50ms
+      setTimeout(function() {
+        source.cancel('Cancel all');
+      }, 50);
+      
+      try {
+        await Promise.all(requests);
+        assert(false, 'Should have been cancelled');
+      } catch (error) {
+        assert(axios.isCancel(error), 'Error should be a cancellation');
+      }
+    }
+    
+    async function testServerStatus() {
+      const instance = createAxiosInstance();
+      const response = await instance.get('/api/status');
+      
+      assert(response.status === 200, 'Status should be 200');
+      assert(response.data.status === 'ok', 'Server should be ok');
+    }
+    
+    async function testErrorCodes() {
+      const instance = createAxiosInstance();
+      
+      const errorCodes = [400, 401, 403, 404, 500];
+      
+      for (let i = 0; i < errorCodes.length; i++) {
+        const code = errorCodes[i];
+        try {
+          await instance.get('/api/error/' + code);
+          assert(false, 'Should have thrown ' + code + ' error');
+        } catch (error) {
+          assert(error.response.status === code, 'Should return ' + code + ' status');
+        }
+      }
+    }
+    
+    // ============================================
+    // MAIN TEST RUNNERS
+    // ============================================
+    
+    async function runAllTests() {
+      clearResults();
+      log('Starting browser API tests...', 'info');
+      log('API Base URL: ' + getBaseURL(), 'info');
+      
+      // Basic HTTP Methods
+      log('\n--- Basic HTTP Methods ---', 'info');
+      await runTest('GET /api/users', testBasicGetRequest);
+      await runTest('GET /api/users/:id', testGetWithParams);
+      await runTest('GET /api/users/:id (404)', testGetNotFound);
+      await runTest('POST /api/users', testPostRequest);
+      await runTest('PUT /api/users/:id', testPutRequest);
+      await runTest('PATCH /api/users/:id', testPatchRequest);
+      await runTest('DELETE /api/users/:id', testDeleteRequest);
+      
+      // Headers and Echo
+      log('\n--- Headers and Echo ---', 'info');
+      await runTest('GET /api/headers', testHeadersEndpoint);
+      await runTest('POST /api/echo', testEchoEndpoint);
+      
+      // Error Handling
+      log('\n--- Error Handling ---', 'info');
+      await runTest('Error codes (400, 401, 403, 404, 500)', testErrorCodes);
+      await runTest('Timeout handling', testTimeout);
+      
+      // Request Cancellation
+      log('\n--- Request Cancellation ---', 'info');
+      await runTest('CancelToken cancellation', testRequestCancellationWithCancelToken);
+      await runTest('AbortController cancellation', testRequestCancellationWithAbortController);
+      await runTest('Immediate CancelToken cancellation', testImmediateCancellation);
+      
+      // Concurrent Requests
+      log('\n--- Concurrent Requests ---', 'info');
+      await runTest('Multiple concurrent requests', testConcurrentRequests);
+      await runTest('Concurrent requests with cancellation', testConcurrentRequestsWithCancellation);
+      
+      // Server Status
+      log('\n--- Server Status ---', 'info');
+      await runTest('Server status', testServerStatus);
+      
+      // Final summary
+      log('\n========================================', 'info');
+      log('Tests completed!', 'success');
+      log('Passed: ' + testsPassed + ', Failed: ' + testsFailed, testsFailed === 0 ? 'success' : 'error');
+    }
+    
+    async function runCancellationTests() {
+      log('\n--- Running Cancellation Tests Only ---', 'info');
+      
+      await runTest('CancelToken cancellation', testRequestCancellationWithCancelToken);
+      await runTest('AbortController cancellation', testRequestCancellationWithAbortController);
+      await runTest('Immediate CancelToken cancellation', testImmediateCancellation);
+      await runTest('Concurrent requests with cancellation', testConcurrentRequestsWithCancellation);
+      
+      log('\nCancellation tests completed!', 'success');
+    }
+  </script>
+</body>
+</html>
